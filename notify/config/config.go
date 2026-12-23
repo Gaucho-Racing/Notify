@@ -3,7 +3,7 @@ package config
 import "os"
 
 const Name = "notify"
-const Version = "1.2.1"
+const Version = "1.3.0"
 
 var Env = os.Getenv("ENV")
 var Port = os.Getenv("PORT")
