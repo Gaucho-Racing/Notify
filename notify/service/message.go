@@ -50,7 +50,8 @@ func SendMessage(ctx context.Context, req SendRequest, actor Actor, dailyLimit i
 		return model.Message{}, err
 	}
 	channelIDs := uniqueNonEmpty(req.Recipients.DiscordChannelIDs)
-	total := len(entityIDs) + len(channelIDs)
+	addresses := uniqueAddresses(append(append([]string{}, req.Recipients.Emails...), req.Recipients.PhoneNumbers...))
+	total := len(entityIDs) + len(addresses) + len(channelIDs)
 	if total == 0 {
 		return model.Message{}, ErrNoRecipients
 	}
@@ -111,6 +112,9 @@ func SendMessage(ctx context.Context, req SendRequest, actor Actor, dailyLimit i
 	}
 	for _, entityID := range entityIDs {
 		deliveries = append(deliveries, pending(model.Delivery{EntityID: entityID}))
+	}
+	for _, address := range addresses {
+		deliveries = append(deliveries, pending(model.Delivery{Address: address}))
 	}
 	for _, channelID := range channelIDs {
 		deliveries = append(deliveries, pending(model.Delivery{DiscordChannelID: channelID}))
@@ -189,6 +193,23 @@ func uniqueNonEmpty(values []string) []string {
 			continue
 		}
 		seen[value] = struct{}{}
+		unique = append(unique, value)
+	}
+	return unique
+}
+
+// uniqueAddresses dedupes case-insensitively, since email providers treat
+// addresses that way in practice.
+func uniqueAddresses(values []string) []string {
+	seen := map[string]struct{}{}
+	unique := []string{}
+	for _, value := range values {
+		value = strings.TrimSpace(value)
+		key := strings.ToLower(value)
+		if _, exists := seen[key]; value == "" || exists {
+			continue
+		}
+		seen[key] = struct{}{}
 		unique = append(unique, value)
 	}
 	return unique

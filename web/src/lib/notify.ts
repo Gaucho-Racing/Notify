@@ -56,13 +56,14 @@ export type AppPolicy = {
   description: string
   allowed_channels: Channel[]
   can_target_groups: boolean
+  can_target_addresses: boolean
   daily_limit: number
   enabled: boolean
   created_at: string
   updated_at: string
 }
 
-export type AppPolicyInput = Pick<AppPolicy, "description" | "allowed_channels" | "can_target_groups" | "daily_limit" | "enabled">
+export type AppPolicyInput = Pick<AppPolicy, "description" | "allowed_channels" | "can_target_groups" | "can_target_addresses" | "daily_limit" | "enabled">
 
 export async function listAppPolicies() {
   const response = await api.get<AppPolicy[]>("/policies")
@@ -389,7 +390,7 @@ export type DiscordEmbed = {
 
 export type SendMessageInput = {
   channel: Channel
-  recipients: { entity_ids: string[]; group_ids: string[]; discord_channel_ids?: string[] }
+  recipients: { entity_ids: string[]; group_ids: string[]; emails?: string[]; phone_numbers?: string[]; discord_channel_ids?: string[] }
   category?: string
   email?: { sender_id?: string; subject: string; body: string; html?: string }
   sms?: { sender_id?: string; body: string }

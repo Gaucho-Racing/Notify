@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/mail"
 	"regexp"
 	"strconv"
 	"strings"
@@ -109,6 +110,10 @@ func SendMessage(c *gin.Context) {
 		}
 		if len(sendReq.Recipients.GroupIDs) > 0 && !policy.CanTargetGroups {
 			c.JSON(http.StatusForbidden, gin.H{"error": "this application is not allowed to send to groups"})
+			return
+		}
+		if (len(sendReq.Recipients.Emails) > 0 || len(sendReq.Recipients.PhoneNumbers) > 0) && !policy.CanTargetAddresses {
+			c.JSON(http.StatusForbidden, gin.H{"error": "this application is not allowed to send to email addresses or phone numbers"})
 			return
 		}
 		dailyLimit = policy.DailyLimit
@@ -288,12 +293,17 @@ func validateSendRequest(req sendMessageRequest) (service.SendRequest, error) {
 
 	recipients := req.Recipients
 	switch {
-	case len(recipients.EntityIDs) == 0 && len(recipients.GroupIDs) == 0 && len(recipients.DiscordChannelIDs) == 0:
-		return service.SendRequest{}, errors.New("recipients needs entity_ids, group_ids, or discord_channel_ids")
-	case len(recipients.EntityIDs)+len(recipients.DiscordChannelIDs) > service.MaxRecipientsPerMessage:
+	case len(recipients.EntityIDs) == 0 && len(recipients.GroupIDs) == 0 && len(recipients.Emails) == 0 &&
+		len(recipients.PhoneNumbers) == 0 && len(recipients.DiscordChannelIDs) == 0:
+		return service.SendRequest{}, errors.New("recipients needs entity_ids, group_ids, emails, phone_numbers, or discord_channel_ids")
+	case len(recipients.EntityIDs)+len(recipients.Emails)+len(recipients.PhoneNumbers)+len(recipients.DiscordChannelIDs) > service.MaxRecipientsPerMessage:
 		return service.SendRequest{}, fmt.Errorf("at most %d recipients may be sent to at once", service.MaxRecipientsPerMessage)
 	case len(recipients.DiscordChannelIDs) > 0 && channel != model.ChannelDiscord:
 		return service.SendRequest{}, errors.New("recipients.discord_channel_ids requires channel DISCORD")
+	case len(recipients.Emails) > 0 && channel != model.ChannelEmail:
+		return service.SendRequest{}, errors.New("recipients.emails requires channel EMAIL")
+	case len(recipients.PhoneNumbers) > 0 && channel != model.ChannelSMS:
+		return service.SendRequest{}, errors.New("recipients.phone_numbers requires channel SMS")
 	case len([]rune(req.Category)) > maxCategoryLength:
 		return service.SendRequest{}, fmt.Errorf("category must be at most %d characters", maxCategoryLength)
 	}
@@ -302,6 +312,16 @@ func validateSendRequest(req sendMessageRequest) (service.SendRequest, error) {
 			return service.SendRequest{}, fmt.Errorf("discord channel ID %q is not a valid Discord ID", id)
 		}
 	}
+	emails, err := normalizeEmails(recipients.Emails)
+	if err != nil {
+		return service.SendRequest{}, err
+	}
+	recipients.Emails = emails
+	phoneNumbers, err := normalizePhoneNumbers(recipients.PhoneNumbers)
+	if err != nil {
+		return service.SendRequest{}, err
+	}
+	recipients.PhoneNumbers = phoneNumbers
 	if recipients.EntityIDs == nil {
 		recipients.EntityIDs = []string{}
 	}
@@ -321,7 +341,6 @@ func validateSendRequest(req sendMessageRequest) (service.SendRequest, error) {
 		Category:   strings.TrimSpace(req.Category),
 		Metadata:   req.Metadata,
 	}
-	var err error
 	switch channel {
 	case model.ChannelEmail:
 		err = applyEmailContent(&sendReq, *req.Email)
@@ -396,4 +415,28 @@ func applyDiscordContent(sendReq *service.SendRequest, content discordContent) e
 	sendReq.Body = text
 	sendReq.DiscordEmbeds = content.Embeds
 	return nil
+}
+
+func normalizeEmails(emails []string) ([]string, error) {
+	normalized := make([]string, 0, len(emails))
+	for _, raw := range emails {
+		addr, err := mail.ParseAddress(strings.TrimSpace(raw))
+		if err != nil || addr.Name != "" {
+			return nil, fmt.Errorf("email %q is not a valid email address", raw)
+		}
+		normalized = append(normalized, addr.Address)
+	}
+	return normalized, nil
+}
+
+func normalizePhoneNumbers(phoneNumbers []string) ([]string, error) {
+	normalized := make([]string, 0, len(phoneNumbers))
+	for _, raw := range phoneNumbers {
+		number, ok := twilio.NormalizePhoneNumber(raw)
+		if !ok {
+			return nil, fmt.Errorf("phone number %q is not in E.164 format, e.g. +18055551234", raw)
+		}
+		normalized = append(normalized, number)
+	}
+	return normalized, nil
 }

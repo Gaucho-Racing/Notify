@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { Copy, FileUp, Hash, Megaphone, Search, Send, UserRound, Users, X } from "lucide-react"
+import { AtSign, Copy, FileUp, Hash, Megaphone, Search, Send, UserRound, Users, X } from "lucide-react"
 import { useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent, type ReactNode } from "react"
 import { toast } from "sonner"
 
@@ -959,6 +959,11 @@ function TransmissionLog({ messageID, channelNames, onClear }: { messageID: stri
                 <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium">
                   <Hash className="size-3.5 text-muted-foreground" />
                   <span className="truncate">{channelNames.get(delivery.discord_channel_id) ?? delivery.discord_channel_id}</span>
+                </span>
+              ) : !delivery.entity_id ? (
+                <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium">
+                  <AtSign className="size-3.5 text-muted-foreground" />
+                  <span className="truncate">{delivery.channel === "SMS" ? "Phone number" : "Email address"}</span>
                 </span>
               ) : (
                 <IdentityDisplay

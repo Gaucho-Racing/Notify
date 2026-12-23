@@ -32,7 +32,10 @@ type Delivery struct {
 	EntityID  string `json:"entity_id,omitempty" gorm:"index"`
 	// DiscordChannelID is set instead of EntityID when the delivery posts to
 	// a guild channel rather than reaching a person.
-	DiscordChannelID  string         `json:"discord_channel_id,omitempty"`
+	DiscordChannelID string `json:"discord_channel_id,omitempty"`
+	// Address is set instead of EntityID when the message named a raw email
+	// address or phone number. Only the masked Destination is exposed.
+	Address           string         `json:"-"`
 	Channel           Channel        `json:"channel" gorm:"index"`
 	Provider          string         `json:"provider"`
 	Destination       string         `json:"destination"`

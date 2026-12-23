@@ -11,6 +11,9 @@ type AppPolicy struct {
 	Description     string    `json:"description"`
 	AllowedChannels []Channel `json:"allowed_channels" gorm:"serializer:json;type:jsonb"`
 	CanTargetGroups bool      `json:"can_target_groups"`
+	// CanTargetAddresses lets the app send to raw email addresses and phone
+	// numbers, for people who have no Sentinel account.
+	CanTargetAddresses bool `json:"can_target_addresses"`
 	// DailyLimit caps deliveries created in a rolling 24 hours; 0 means
 	// unlimited.
 	DailyLimit        int       `json:"daily_limit"`
