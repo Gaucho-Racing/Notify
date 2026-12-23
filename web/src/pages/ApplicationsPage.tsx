@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Copy, Gauge, Pencil, Plus, Search, ShieldOff, Users } from "lucide-react"
+import { AtSign, Copy, Gauge, Pencil, Plus, Search, ShieldOff, Users } from "lucide-react"
 import { useMemo, useState, type FormEvent } from "react"
 import { toast } from "sonner"
 
@@ -224,6 +224,12 @@ function ApplicationRow({ entry, onEdit }: { entry: ApplicationEntry; onEdit: ()
                   Groups
                 </span>
               )}
+              {policy.can_target_addresses && (
+                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                  <AtSign className="size-3" />
+                  Addresses
+                </span>
+              )}
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <Gauge className="size-3" />
                 {policy.daily_limit > 0 ? `${policy.daily_limit.toLocaleString()} deliveries/day` : "No daily limit"}
@@ -292,6 +298,7 @@ function PolicyDialog({ entry, open, onClose }: { entry: ApplicationEntry | null
   const policy = entry?.policy
   const [channels, setChannels] = useState<Channel[]>(policy?.allowed_channels ?? [])
   const [canTargetGroups, setCanTargetGroups] = useState(policy?.can_target_groups ?? false)
+  const [canTargetAddresses, setCanTargetAddresses] = useState(policy?.can_target_addresses ?? false)
   const [dailyLimit, setDailyLimit] = useState(String(policy?.daily_limit ?? 0))
   const [description, setDescription] = useState(policy?.description ?? "")
   const name = entry?.application?.name ?? entry?.clientID ?? ""
@@ -302,6 +309,7 @@ function PolicyDialog({ entry, open, onClose }: { entry: ApplicationEntry | null
         description: description.trim(),
         allowed_channels: CHANNELS.filter((channel) => channels.includes(channel)),
         can_target_groups: canTargetGroups,
+        can_target_addresses: canTargetAddresses,
         daily_limit: Number(dailyLimit) || 0,
         enabled: policy?.enabled ?? true,
       }
@@ -384,6 +392,21 @@ function PolicyDialog({ entry, open, onClose }: { entry: ApplicationEntry | null
               <span className="block text-sm font-medium">Can message groups</span>
               <span className="block text-xs text-muted-foreground">
                 Lets the app send to whole Sentinel groups instead of only individual people.
+              </span>
+            </span>
+          </label>
+
+          <label className="flex cursor-pointer items-start gap-3 rounded-md border border-border px-3 py-2.5">
+            <input
+              type="checkbox"
+              checked={canTargetAddresses}
+              onChange={(event) => setCanTargetAddresses(event.target.checked)}
+              className="mt-0.5 size-4 accent-primary"
+            />
+            <span className="space-y-0.5">
+              <span className="block text-sm font-medium">Can message addresses</span>
+              <span className="block text-xs text-muted-foreground">
+                Lets the app send to email addresses and phone numbers of people without a Sentinel account.
               </span>
             </span>
           </label>

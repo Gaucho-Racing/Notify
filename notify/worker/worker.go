@@ -144,7 +144,12 @@ func process(delivery model.Delivery, message model.Message) {
 	var contact sentinel.Contact
 	destination := delivery.DiscordChannelID
 	masked := "#" + destination
-	if delivery.DiscordChannelID == "" {
+	switch {
+	case delivery.DiscordChannelID != "":
+	case delivery.Address != "":
+		destination = delivery.Address
+		masked = sender.MaskDestination(destination)
+	default:
 		var err error
 		contact, err = service.GetContact(ctx, delivery.EntityID)
 		if err != nil {

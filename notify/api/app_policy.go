@@ -11,11 +11,12 @@ import (
 )
 
 type appPolicyRequest struct {
-	Description     string          `json:"description"`
-	AllowedChannels []model.Channel `json:"allowed_channels" binding:"required"`
-	CanTargetGroups bool            `json:"can_target_groups"`
-	DailyLimit      int             `json:"daily_limit"`
-	Enabled         *bool           `json:"enabled"`
+	Description        string          `json:"description"`
+	AllowedChannels    []model.Channel `json:"allowed_channels" binding:"required"`
+	CanTargetGroups    bool            `json:"can_target_groups"`
+	CanTargetAddresses bool            `json:"can_target_addresses"`
+	DailyLimit         int             `json:"daily_limit"`
+	Enabled            *bool           `json:"enabled"`
 }
 
 func ListAppPolicies(c *gin.Context) {
@@ -79,12 +80,13 @@ func UpsertAppPolicy(c *gin.Context) {
 		enabled = *req.Enabled
 	}
 	policy, err := service.UpsertAppPolicy(model.AppPolicy{
-		ClientID:        clientID,
-		Description:     strings.TrimSpace(req.Description),
-		AllowedChannels: channels,
-		CanTargetGroups: req.CanTargetGroups,
-		DailyLimit:      req.DailyLimit,
-		Enabled:         enabled,
+		ClientID:           clientID,
+		Description:        strings.TrimSpace(req.Description),
+		AllowedChannels:    channels,
+		CanTargetGroups:    req.CanTargetGroups,
+		CanTargetAddresses: req.CanTargetAddresses,
+		DailyLimit:         req.DailyLimit,
+		Enabled:            enabled,
 	}, requestActor(c))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

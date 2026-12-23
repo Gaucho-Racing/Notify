@@ -6,11 +6,14 @@ import (
 	"github.com/gaucho-racing/notify/notify/pkg/discord"
 )
 
-// MessageRecipients names people (directly or through groups) and, for
-// Discord, guild channels to post in.
+// MessageRecipients names people (directly or through groups), raw addresses
+// for people who are not Sentinel entities, and, for Discord, guild channels
+// to post in.
 type MessageRecipients struct {
 	EntityIDs         []string `json:"entity_ids"`
 	GroupIDs          []string `json:"group_ids"`
+	Emails            []string `json:"emails,omitempty"`
+	PhoneNumbers      []string `json:"phone_numbers,omitempty"`
 	DiscordChannelIDs []string `json:"discord_channel_ids,omitempty"`
 }
 
